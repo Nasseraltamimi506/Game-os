@@ -73,6 +73,7 @@ lb config noauto \
     --iso-publisher "GameOS" \
     --iso-volume "GameOS" \
     --image-name "gameos" \
+    --win32-loader false \
     "${@}"
 __AUTO_CONFIG__
 
@@ -335,5 +336,11 @@ lb build 2>&1 | tee "$BUILD_DIR/build.log"
 ISO="$(ls -1 "$BUILD_DIR"/*.iso 2>/dev/null | head -n 1 || true)"
 [ -n "$ISO" ] || die "The build finished but no .iso file was found. See build.log."
 cp -f "$ISO" "$SRC_DIR/"
+
+# Diagnostic: list Windows files inside the ISO (there should be none). Output appears in the run log.
+log "Windows files inside the ISO (expected: none)"
+xorriso -indev "$ISO" -find / -name '*.exe' 2>&1 | grep -v '^xorriso' | head -n 20 || true
+xorriso -indev "$ISO" -find / -name 'autorun.inf' 2>&1 | grep -v '^xorriso' | head -n 20 || true
+
 log "Done: $SRC_DIR/$(basename "$ISO")"
 ls -lh "$SRC_DIR/$(basename "$ISO")"
