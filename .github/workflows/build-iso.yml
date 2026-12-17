@@ -3,6 +3,9 @@ name: Build GameOS ISO
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -24,7 +27,9 @@ jobs:
             bash /work/build-iso.sh
 
       - name: Checksum
-        run: sha256sum *.iso | tee SHA256SUMS
+        run: |
+          sha256sum *.iso | tee SHA256SUMS
+          ls -lh *.iso
 
       - name: Upload the ISO
         uses: actions/upload-artifact@v4
@@ -35,6 +40,18 @@ jobs:
             SHA256SUMS
           compression-level: 0
           retention-days: 14
+
+      # Publishes the ISO as a Release (a direct download, not a zip).
+      # GitHub limits each release file to 2 GiB, so this step may fail for a bigger ISO.
+      # It is allowed to fail: the artifact above is still available.
+      - name: Publish a Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "iso-${{ github.run_number }}" *.iso SHA256SUMS \
+            --title "GameOS ISO #${{ github.run_number }}" \
+            --notes "Built by GitHub Actions run #${{ github.run_number }}. Check the SHA256SUMS file after downloading."
 
       - name: Upload the build log
         if: always()
